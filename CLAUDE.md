@@ -16,6 +16,8 @@ npx vitest run src/hooks/useMeals.test.tsx  # Run a single test file
 
 Before finishing a change, run `npm test`, `npm run lint`, and `npx tsc -b`.
 
+CI (`.github/workflows/ci.yml`) runs `npm ci` → `npm run lint` → `npm test` → `npm run build` on pushes to `main` and on PRs, with the Node version from `.nvmrc`, no secrets, and in UTC — so date logic in tests must not depend on the machine's time zone (fix the clock with `vi.setSystemTime`).
+
 ## Architecture
 
 **Stack:** React 19 + TypeScript + Vite + Chakra UI v3 + React Router v7, with Supabase (Auth / Postgres / Storage) as the backend.

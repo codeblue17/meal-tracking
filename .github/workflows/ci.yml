@@ -1,0 +1,42 @@
+# push（main）と PR のたびに、lint・テスト・型チェック付きのビルドを実行する。
+# ビルドは `npm run build`（tsc -b → vite build）。Supabase の環境変数が無くてもビルドできる
+# （src/lib/supabase.ts は未設定なら null を返す）ので、secrets は使わない。
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# 同じブランチで新しい push があったら、古い実行は止める
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Lint / Test / Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm test
+
+      - name: Type-check and build
+        run: npm run build

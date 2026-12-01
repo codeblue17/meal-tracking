@@ -1,5 +1,7 @@
 # Meal Tracking
 
+[![CI](https://github.com/codeblue17/meal-tracking/actions/workflows/ci.yml/badge.svg)](https://github.com/codeblue17/meal-tracking/actions/workflows/ci.yml)
+
 食事を写真とカテゴリーで手軽に記録し、管理栄養士などにログイン不要のリンクで共有できる Web アプリ。
 
 > https://meal-tracking-khaki.vercel.app/
