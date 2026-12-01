@@ -31,7 +31,7 @@ export const MEAL_CATEGORY_META: Record<MealCategory, MealCategoryMeta> = {
     isBalanceTarget: true,
   },
   dairy: {
-    label: "牛乳・乳製品",
+    label: "乳製品",
     example: "牛乳・ヨーグルト・チーズ",
     order: 4,
     isBalanceTarget: true,
