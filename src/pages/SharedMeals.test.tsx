@@ -203,6 +203,22 @@ describe("SharedMeals - 有効なリンク", () => {
     expect(names()).toEqual(["食事3", "食事2", "食事1"]);
   });
 
+  it("共有されている期間全体の食事バランスを表示する", () => {
+    mockHook({
+      result: makeShared({
+        meals: [
+          { ...meal("1", "2026-10-05", "dinner"), categories: ["staple", "main_dish", "side_dish"] },
+          { ...meal("2", "2026-10-05", "lunch"), categories: ["staple"] },
+        ],
+      }),
+    });
+    renderPage();
+
+    expect(screen.getByText("食事バランス")).toBeInTheDocument();
+    expect(screen.getByText("共有されている期間・カテゴリーを付けた食事")).toBeInTheDocument();
+    expect(screen.getByText("50%")).toBeInTheDocument();
+  });
+
   it("範囲内に記録が無ければその旨を表示する", () => {
     mockHook({ result: makeShared({ meals: [] }) });
     renderPage();

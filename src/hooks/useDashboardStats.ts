@@ -3,6 +3,7 @@ import type { Meal, MealSummary, MealTime } from "@/types/meal";
 import { MEAL_TIME_ORDER } from "@/constants/mealTime";
 import { toDateStr } from "@/utils/dateUtils";
 import { WEEKDAY_LABELS } from "@/constants/date";
+import { computeMealBalance } from "@/utils/mealBalance";
 
 /* -------------------------------------------------------------------------- */
 /*  集計ヘルパー（純粋関数）                                                    */
@@ -60,7 +61,8 @@ export const useDashboardStats = (meals: Meal[]) =>
     const weekKeys = new Set(weekDays.map(toDateStr));
 
     const todayMeals = meals.filter((m) => m.eaten_at === today);
-    const weekTotal = meals.filter((m) => weekKeys.has(m.eaten_at)).length;
+    const weekMeals = meals.filter((m) => weekKeys.has(m.eaten_at));
+    const weekTotal = weekMeals.length;
 
     // 週間アクティビティ（過去7日・古い順）
     const weekly = weekDays.map((d) => {
@@ -92,6 +94,8 @@ export const useDashboardStats = (meals: Meal[]) =>
       weekly,
       weeklyMax,
       distribution,
+      // 直近7日間の食事バランス
+      balance: computeMealBalance(weekMeals),
       todaySlots,
       recent: meals.slice(0, 5),
     };

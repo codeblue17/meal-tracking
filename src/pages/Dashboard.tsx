@@ -12,6 +12,7 @@ import { StatsSection } from "@/components/dashboard/StatsSection";
 import { TodayMealsSection } from "@/components/dashboard/TodayMealsSection";
 import { WeeklyActivitySection } from "@/components/dashboard/WeeklyActivitySection";
 import { MealTimeDistributionSection } from "@/components/dashboard/MealTimeDistributionSection";
+import { MealBalanceSection } from "@/components/dashboard/MealBalanceSection";
 import { RecentMealsSection } from "@/components/dashboard/RecentMealsSection";
 
 /* -------------------------------------------------------------------------- */
@@ -82,6 +83,9 @@ export const Dashboard: FC = memo(() => {
               onAddMeal={openMealModal}
               onPreviewImage={setPreviewImageUrl}
             />
+
+            {/* 食事バランス（直近7日間） */}
+            <MealBalanceSection balance={stats.balance} periodLabel="直近7日間" />
 
             {/* 週間アクティビティ */}
             <WeeklyActivitySection

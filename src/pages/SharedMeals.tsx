@@ -4,6 +4,7 @@ import { Box, Flex, Spinner, Text } from "@chakra-ui/react";
 import { useParams } from "react-router-dom";
 import { useSharedMeals } from "@/hooks/useSharedMeals";
 import { countByMealTime } from "@/hooks/useDashboardStats";
+import { computeMealBalance } from "@/utils/mealBalance";
 import { LogoIcon } from "@/components/ui/LogoIcon";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Pagination } from "@/components/ui/Pagination";
@@ -38,6 +39,7 @@ export const SharedMeals: FC = memo(() => {
     () => ({
       recordedDays: new Set(allMeals.map((m) => m.eaten_at)).size,
       distribution: countByMealTime(allMeals),
+      balance: computeMealBalance(allMeals),
     }),
     [allMeals],
   );
@@ -128,6 +130,7 @@ export const SharedMeals: FC = memo(() => {
           total={allMeals.length}
           recordedDays={summary.recordedDays}
           distribution={summary.distribution}
+          balance={summary.balance}
         />
         {allMeals.length === 0 ? (
           <Text color="gray.500" textAlign="center" py={10}>

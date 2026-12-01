@@ -57,3 +57,10 @@ export const sortMealCategories = (
   const selected = new Set(categories);
   return MEAL_CATEGORY_ORDER.filter((c) => selected.has(c));
 };
+
+// 食事バランスガイドの基本の組み合わせ。この 3 つがすべて付いた食事を「そろった食事」と数える
+export const BALANCED_MEAL_CATEGORIES: MealCategory[] = [
+  "staple",
+  "main_dish",
+  "side_dish",
+];

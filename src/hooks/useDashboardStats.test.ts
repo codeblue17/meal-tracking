@@ -147,6 +147,20 @@ describe("useDashboardStats", () => {
     expect(result.current.streak).toBe(2);
   });
 
+  it("食事バランスは直近7日間の食事だけで集計する", () => {
+    const full = ["staple", "main_dish", "side_dish"] as const;
+    const meals = [
+      makeMeal({ eaten_at: "2026-06-11", meal_time: "lunch", categories: [...full] }),
+      makeMeal({ eaten_at: "2026-06-05", meal_time: "dinner", categories: ["staple"] }), // 7日前の境界（含む）
+      makeMeal({ eaten_at: "2026-06-04", meal_time: "dinner", categories: [...full] }), // 8日前（含まない）
+    ];
+    const { result } = renderHook(() => useDashboardStats(meals));
+
+    expect(result.current.balance.mainMealCount).toBe(2);
+    expect(result.current.balance.balancedCount).toBe(1);
+    expect(result.current.balance.categorizedDays).toBe(2);
+  });
+
   it("週間アクティビティを過去7日・古い順で返す", () => {
     const meals = [
       makeMeal({ eaten_at: "2026-06-11" }),
