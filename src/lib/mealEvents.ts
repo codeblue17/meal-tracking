@@ -1,5 +1,5 @@
 // 食事データが変わったことをアプリ内に知らせる仕組み。
-// どこで保存しても（ヘッダーのモーダルなど）、表示中の画面の useMeals が再取得できるようにする
+// どこで保存しても（ヘッダーのモーダルなど）、表示中の画面のデータ取得フック（useDashboardData / useMealList）が再取得できるようにする
 const target = new EventTarget();
 const MEALS_CHANGED = "meals-changed";
 

@@ -26,8 +26,11 @@ export const lastNDays = (n: number): Date[] => {
 };
 
 // 連続記録集計
-// 今日（記録が無ければ昨日）から遡って連続で記録のある日数を数える
-export const computeStreak = (recordedDates: Set<string>): number => {
+// 今日（記録が無ければ昨日）から遡って連続で記録のある日数と、連続が途切れた日（記録が無い最初の日）を返す。
+// gapDate は、日付を少しずつ取得して数えるとき（useDashboardData）に取得を止める目印に使う
+export const findStreak = (
+  recordedDates: Set<string>,
+): { streak: number; gapDate: string } => {
   const cursor = startOfToday();
   if (!recordedDates.has(toDateStr(cursor))) {
     cursor.setDate(cursor.getDate() - 1);
@@ -37,8 +40,11 @@ export const computeStreak = (recordedDates: Set<string>): number => {
     streak += 1;
     cursor.setDate(cursor.getDate() - 1);
   }
-  return streak;
+  return { streak, gapDate: toDateStr(cursor) };
 };
+
+export const computeStreak = (recordedDates: Set<string>): number =>
+  findStreak(recordedDates).streak;
 
 // 時間帯の割合（MEAL_TIME_ORDER 順の件数）。共有ページでも使う
 export const countByMealTime = (
@@ -53,10 +59,11 @@ export const countByMealTime = (
 /*  ダッシュボード集計フック                                                    */
 /* -------------------------------------------------------------------------- */
 
+// 直近 7 日間の食事（useDashboardData の weekMeals）から、今日・今週の数字を出す。
+// 全期間の数字（累計・時間帯の割合・連続記録）と最近の記録は useDashboardData が DB から取る
 export const useDashboardStats = (meals: Meal[]) =>
   useMemo(() => {
     const today = toDateStr(new Date());
-    const recordedDates = new Set(meals.map((m) => m.eaten_at));
     const weekDays = lastNDays(7);
     const weekKeys = new Set(weekDays.map(toDateStr));
 
@@ -76,8 +83,6 @@ export const useDashboardStats = (meals: Meal[]) =>
     });
     const weeklyMax = Math.max(1, ...weekly.map((w) => w.count));
 
-    const distribution = countByMealTime(meals);
-
     // 今日の4スロット
     const todaySlots = MEAL_TIME_ORDER.map((mt) => ({
       mealTime: mt,
@@ -88,15 +93,11 @@ export const useDashboardStats = (meals: Meal[]) =>
 
     return {
       todayCount: todayMeals.length,
-      streak: computeStreak(recordedDates),
       weekTotal,
-      total: meals.length,
       weekly,
       weeklyMax,
-      distribution,
       // 直近7日間の食事バランス
       balance: computeMealBalance(weekMeals),
       todaySlots,
-      recent: meals.slice(0, 5),
     };
   }, [meals]);

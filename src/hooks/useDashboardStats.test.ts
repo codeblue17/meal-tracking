@@ -3,6 +3,7 @@ import { renderHook } from "@testing-library/react";
 import {
   computeStreak,
   countByMealTime,
+  findStreak,
   lastNDays,
   useDashboardStats,
 } from "@/hooks/useDashboardStats";
@@ -98,6 +99,25 @@ describe("computeStreak", () => {
   });
 });
 
+describe("findStreak", () => {
+  it("連続した日数と、連続が途切れた日（記録が無い最初の日）を返す", () => {
+    expect(
+      findStreak(new Set(["2026-06-08", "2026-06-10", "2026-06-11"])),
+    ).toEqual({ streak: 2, gapDate: "2026-06-09" });
+  });
+
+  it("今日の記録が無いときは昨日から数え、途切れた日も昨日より前になる", () => {
+    expect(findStreak(new Set(["2026-06-10"]))).toEqual({
+      streak: 1,
+      gapDate: "2026-06-09",
+    });
+  });
+
+  it("記録が無ければ 0 日で、途切れた日は昨日", () => {
+    expect(findStreak(new Set())).toEqual({ streak: 0, gapDate: "2026-06-10" });
+  });
+});
+
 describe("countByMealTime", () => {
   it("時間帯ごとの件数を MEAL_TIME_ORDER 順（記録が無い時間帯は0件）で返す", () => {
     const meals = [
@@ -120,18 +140,14 @@ describe("useDashboardStats", () => {
     const stats = result.current;
 
     expect(stats.todayCount).toBe(0);
-    expect(stats.streak).toBe(0);
     expect(stats.weekTotal).toBe(0);
-    expect(stats.total).toBe(0);
     expect(stats.weeklyMax).toBe(1); // 0 除算を防ぐため最小 1
-    expect(stats.recent).toEqual([]);
     expect(stats.weekly).toHaveLength(7);
     expect(stats.weekly.every((w) => w.count === 0)).toBe(true);
-    expect(stats.distribution.map((d) => d.count)).toEqual([0, 0, 0, 0]);
     expect(stats.todaySlots.every((s) => s.meals.length === 0)).toBe(true);
   });
 
-  it("今日・今週・全体の件数と連続記録を集計する", () => {
+  it("今日・今週の件数を集計する（7日より前の記録が混ざっていても数えない）", () => {
     const meals = [
       makeMeal({ eaten_at: "2026-06-11" }),
       makeMeal({ eaten_at: "2026-06-11" }),
@@ -143,8 +159,6 @@ describe("useDashboardStats", () => {
 
     expect(result.current.todayCount).toBe(2);
     expect(result.current.weekTotal).toBe(4);
-    expect(result.current.total).toBe(5);
-    expect(result.current.streak).toBe(2);
   });
 
   it("食事バランスは直近7日間の食事だけで集計する", () => {
@@ -202,23 +216,6 @@ describe("useDashboardStats", () => {
     expect(weeklyMax).toBe(3);
   });
 
-  it("時間帯の割合を MEAL_TIME_ORDER の順で全期間から集計する", () => {
-    const meals = [
-      makeMeal({ meal_time: "dinner" }),
-      makeMeal({ meal_time: "dinner", eaten_at: "2026-01-01" }),
-      makeMeal({ meal_time: "breakfast" }),
-      makeMeal({ meal_time: "snack", eaten_at: "2025-12-31" }),
-    ];
-    const { result } = renderHook(() => useDashboardStats(meals));
-
-    expect(result.current.distribution).toEqual([
-      { mealTime: "breakfast", count: 1 },
-      { mealTime: "lunch", count: 0 },
-      { mealTime: "dinner", count: 2 },
-      { mealTime: "snack", count: 1 },
-    ]);
-  });
-
   it("今日の食事を時間帯ごとのスロットに作成順で振り分ける", () => {
     const later = makeMeal({
       meal_time: "lunch",
@@ -248,13 +245,6 @@ describe("useDashboardStats", () => {
     expect(slots.lunch).toEqual([earlier, later]);
     expect(slots.dinner).toEqual([]); // 昨日の夕食は含まない
     expect(slots.snack).toEqual([]);
-  });
-
-  it("最近の記録は先頭から最大5件を返す", () => {
-    const meals = Array.from({ length: 7 }, () => makeMeal());
-    const { result } = renderHook(() => useDashboardStats(meals));
-
-    expect(result.current.recent).toEqual(meals.slice(0, 5));
   });
 
   it("同じ meals 参照なら再レンダーで同じ結果オブジェクトを返す", () => {

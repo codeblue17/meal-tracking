@@ -2,7 +2,7 @@ import { memo, useCallback, useState } from "react";
 import type { FC } from "react";
 import { Box, Flex, Grid, Spinner, Stack } from "@chakra-ui/react";
 import { useAuth } from "@/hooks/useAuth";
-import { useMeals } from "@/hooks/useMeals";
+import { useDashboardData } from "@/hooks/useDashboardData";
 import { MealFormModal } from "@/components/ui/MealFormModal";
 import type { MealTime } from "@/types/meal";
 import { useDashboardStats } from "@/hooks/useDashboardStats";
@@ -21,7 +21,7 @@ import { RecentMealsSection } from "@/components/dashboard/RecentMealsSection";
 
 export const Dashboard: FC = memo(() => {
   const { user } = useAuth();
-  const { meals, loading } = useMeals();
+  const { data, loading } = useDashboardData();
   const [isMealModalOpen, setIsMealModalOpen] = useState(false);
   const [mealModalInitialTime, setMealModalInitialTime] = useState<
     MealTime | undefined
@@ -34,7 +34,7 @@ export const Dashboard: FC = memo(() => {
   }, []);
 
   /* ---- 集計 ---- */
-  const stats = useDashboardStats(meals);
+  const stats = useDashboardStats(data.weekMeals);
 
   if (loading) {
     return (
@@ -65,9 +65,9 @@ export const Dashboard: FC = memo(() => {
         {/* ============== 統計カード ============== */}
         <StatsSection
           todayCount={stats.todayCount}
-          streak={stats.streak}
+          streak={data.streak}
           weekTotal={stats.weekTotal}
-          total={stats.total}
+          total={data.total}
         />
 
         {/* ============== メイングリッド ============== */}
@@ -98,13 +98,13 @@ export const Dashboard: FC = memo(() => {
           <Stack gap={{ base: 5, md: 6 }}>
             {/* 時間帯の割合 */}
             <MealTimeDistributionSection
-              distribution={stats.distribution}
-              total={stats.total}
+              distribution={data.distribution}
+              total={data.total}
             />
 
             {/* 最近の記録 */}
             <RecentMealsSection
-              recent={stats.recent}
+              recent={data.recent}
               onPreviewImage={setPreviewImageUrl}
             />
           </Stack>
