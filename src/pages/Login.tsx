@@ -1,12 +1,14 @@
 import { memo, useState } from "react";
 import React from "react";
 import type { FC } from "react";
-import { Flex, Input, Text } from "@chakra-ui/react";
+import { Button, Flex, Input, Separator, Stack, Text } from "@chakra-ui/react";
+import { FaUserClock } from "react-icons/fa";
 import { useNavigate, Link as RouterLink } from "react-router-dom";
 import { isAuthError } from "@supabase/supabase-js";
 import { AuthLayout } from "@/components/ui/layout/AuthLayout";
 import { PrimaryButton } from "@/components/ui/PrimaryButton";
 import { useAuth } from "@/hooks/useAuth";
+import { useGuestSignIn } from "@/hooks/useGuestSignIn";
 import { toaster } from "@/components/ui/toaster-instance";
 import { inputStyle } from "@/styles/formStyles";
 import { FormField } from "@/components/ui/FormField";
@@ -17,6 +19,12 @@ export const Login: FC = memo(() => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const { signInAsGuest, loading: guestLoading } = useGuestSignIn();
+
+  // 登録せずに試せるよう、匿名ユーザーでログインしてデモ用の記録を入れる
+  const handleGuestSignIn = async () => {
+    if (await signInAsGuest()) navigate("/dashboard");
+  };
 
   const handleSubmit = async (e: React.BaseSyntheticEvent) => {
     e.preventDefault();
@@ -79,9 +87,39 @@ export const Login: FC = memo(() => {
           パスワードを忘れた方
         </Link>
       </Flex> */}
-      <PrimaryButton type="submit" mt={2} loading={loading}>
+      <PrimaryButton
+        type="submit"
+        mt={2}
+        loading={loading}
+        disabled={guestLoading}
+      >
         ログイン
       </PrimaryButton>
+      <Flex align="center" gap={3}>
+        <Separator flex="1" />
+        <Text color="gray.400" fontSize="xs" flexShrink={0}>
+          または
+        </Text>
+        <Separator flex="1" />
+      </Flex>
+      <Stack gap={2}>
+        <Button
+          type="button"
+          size="lg"
+          borderRadius="xl"
+          variant="outline"
+          colorPalette="teal"
+          loading={guestLoading}
+          disabled={loading}
+          onClick={handleGuestSignIn}
+        >
+          <FaUserClock />
+          ゲストとして試す
+        </Button>
+        <Text color="gray.500" fontSize="xs" textAlign="center">
+          登録不要。2週間分のサンプルの記録が入った状態で始まります
+        </Text>
+      </Stack>
       <Flex justify="center" gap={1}>
         <Text color="gray.500" fontSize="sm">
           アカウントをお持ちでない方は

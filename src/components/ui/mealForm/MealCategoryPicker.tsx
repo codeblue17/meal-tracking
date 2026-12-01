@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { Fragment, memo } from "react";
 import type { FC } from "react";
 import { CheckboxCard, CheckboxGroup, Fieldset, Grid } from "@chakra-ui/react";
 import type { MealCategory } from "@/types/meal";
@@ -12,6 +12,21 @@ type MealCategoryPickerProps = {
   value: MealCategory[];
   onChange: (value: MealCategory[]) => void;
 };
+
+// 「ごはん・パン・麺」を語の途中（「麺」だけ次の行など）で改行させない。
+// 親に wordBreak="keep-all" を指定して文字の間では折り返さず、「・」の後に <wbr> を入れてそこでだけ改行させる。
+// 要素で区切らないので、スクリーンリーダーが読む名前は元の文字列のまま
+const PhraseText: FC<{ text: string }> = ({ text }) =>
+  text.split("・").map((phrase, i) => (
+    <Fragment key={i}>
+      {i > 0 && (
+        <>
+          ・<wbr />
+        </>
+      )}
+      {phrase}
+    </Fragment>
+  ));
 
 // 食事のカテゴリーを複数選ぶ。見た目は押して切り替えるカード、中身はチェックボックス
 // （スクリーンリーダーには「チェックボックス」として伝わる）。
@@ -50,16 +65,16 @@ export const MealCategoryPicker: FC<MealCategoryPickerProps> = memo(
               >
                 <CheckboxCard.HiddenInput />
                 <CheckboxCard.Control px={3} py={2.5} gap={2}>
-                  <CheckboxCard.Content gap={0.5}>
+                  <CheckboxCard.Content gap={0.5} wordBreak="keep-all">
                     <CheckboxCard.Label fontSize="sm" fontWeight="semibold">
-                      {meta.label}
+                      <PhraseText text={meta.label} />
                     </CheckboxCard.Label>
                     <CheckboxCard.Description
                       fontSize="xs"
                       color="gray.500"
                       lineHeight="short"
                     >
-                      {meta.example}
+                      <PhraseText text={meta.example} />
                     </CheckboxCard.Description>
                   </CheckboxCard.Content>
                   <CheckboxCard.Indicator />

@@ -202,3 +202,21 @@ describe("Profile - タブ", () => {
     );
   });
 });
+
+describe("Profile - ゲスト", () => {
+  it("アカウントタブに、アカウント情報・パスワード変更の代わりにゲストの説明を出す", async () => {
+    renderProfile({ id: "guest-1", is_anonymous: true }, "/profile?tab=account");
+
+    expect(screen.getByText("ゲストで利用中")).toBeInTheDocument();
+    expect(screen.queryByText("登録日")).not.toBeInTheDocument();
+    expect(screen.queryByText("パスワード変更")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "サインアウト" }),
+    ).toBeInTheDocument();
+  });
+
+  it("表示名が無いゲストは「ゲスト」と表示する", () => {
+    renderProfile({ id: "guest-1", is_anonymous: true });
+    expect(screen.getByRole("heading", { name: "ゲスト" })).toBeInTheDocument();
+  });
+});

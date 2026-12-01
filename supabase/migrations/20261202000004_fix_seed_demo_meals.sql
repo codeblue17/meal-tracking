@@ -1,0 +1,84 @@
+-- seed_demo_meals() がカテゴリーの組を入れられずに失敗する問題を直す
+--
+-- 20261202000001 では、食事の insert と meal_category_links の insert を WITH 句で 1 つの文にまとめていた。
+-- 1 つの文の中では、同じ文で追加した行が他の部分から見えないため、meal_category_links の RLS
+-- （「その食事が本人の meals にあるか」を確かめる）から追加したばかりの食事が見えず、RLS 違反で全体が取り消されていた。
+-- 食事を 1 件ずつ追加し、その後の別の文でカテゴリーの組を入れるように作り直す。
+-- 入れるデータ・呼べる人・二重に入れない動きは 20261202000001 と同じ。
+
+create or replace function public.seed_demo_meals()
+returns void
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  v_user_id uuid := auth.uid();
+  v_today date := (now() at time zone 'Asia/Tokyo')::date;
+  v_demo record;
+  v_meal_id uuid;
+begin
+  if v_user_id is null
+    or coalesce(((select auth.jwt()) ->> 'is_anonymous')::boolean, false) = false then
+    raise exception 'seed_demo_meals is only for guest users' using errcode = '42501';
+  end if;
+
+  if exists (select 1 from public.meals where user_id = v_user_id) then
+    return;
+  end if;
+
+  for v_demo in
+    select *
+    from (
+      values
+      (0, 'breakfast', '納豆ごはんと味噌汁', null, array['staple', 'main_dish', 'side_dish']),
+      (0, 'lunch', '鶏むね肉のサラダボウル', '野菜多めにした', array['staple', 'main_dish', 'side_dish']),
+      (1, 'breakfast', 'トーストとヨーグルト', null, array['staple', 'dairy']),
+      (1, 'lunch', '醤油ラーメン', '外食', array['staple']),
+      (1, 'dinner', '鮭の塩焼き定食', null, array['staple', 'main_dish', 'side_dish']),
+      (1, 'snack', 'チョコレート', null, array['treat']),
+      (2, 'breakfast', 'おにぎり', null, array['staple']),
+      (2, 'lunch', '親子丼', null, array['staple', 'main_dish']),
+      (2, 'dinner', '豚の生姜焼きとキャベツ', null, array['staple', 'main_dish', 'side_dish']),
+      (3, 'breakfast', 'バナナとヨーグルト', null, array['dairy', 'fruit']),
+      (3, 'lunch', 'ミートソースパスタ', null, array['staple', 'main_dish']),
+      (3, 'dinner', '麻婆豆腐とわかめスープ', null, array['staple', 'main_dish', 'side_dish']),
+      (3, 'snack', 'カフェラテ', null, array['dairy']),
+      (4, 'breakfast', '納豆ごはんと味噌汁', null, array['staple', 'main_dish', 'side_dish']),
+      (4, 'lunch', 'コンビニのサンドイッチ', '急いでいた', array['staple', 'main_dish']),
+      (4, 'dinner', '鶏の唐揚げとポテトサラダ', null, array['staple', 'main_dish', 'side_dish']),
+      (5, 'breakfast', 'トーストと目玉焼き', null, array['staple', 'main_dish']),
+      (5, 'lunch', '牛丼', '外食', array['staple', 'main_dish']),
+      (5, 'dinner', 'ビールと枝豆', '飲み会', array['side_dish', 'treat']),
+      (6, 'lunch', 'ざるそば', '朝は食べなかった', array['staple']),
+      (6, 'dinner', 'さばの味噌煮定食', null, array['staple', 'main_dish', 'side_dish']),
+      (6, 'snack', 'りんご', null, array['fruit']),
+      (7, 'breakfast', 'グラノーラと牛乳', null, array['staple', 'dairy']),
+      (7, 'lunch', '野菜たっぷりカレー', null, array['staple', 'main_dish', 'side_dish']),
+      (7, 'dinner', '鍋（豚肉・白菜・きのこ）', null, array['main_dish', 'side_dish']),
+      (8, 'breakfast', 'おにぎりとゆで卵', null, array['staple', 'main_dish']),
+      (8, 'lunch', 'オムライス', null, array['staple', 'main_dish']),
+      (8, 'dinner', '焼き魚とほうれん草のおひたし', null, array['staple', 'main_dish', 'side_dish']),
+      (8, 'snack', 'ポテトチップス', null, array['treat']),
+      (10, 'lunch', 'ハンバーグ定食', null, array['staple', 'main_dish', 'side_dish']),
+      (10, 'dinner', '冷やし中華', null, array['staple', 'main_dish', 'side_dish']),
+      (11, 'breakfast', 'トーストとヨーグルト', null, array['staple', 'dairy']),
+      (11, 'dinner', '肉じゃが', null, array['staple', 'main_dish', 'side_dish']),
+      (12, 'lunch', 'うどん', null, array['staple']),
+      (13, 'breakfast', '納豆ごはんと味噌汁', null, array['staple', 'main_dish', 'side_dish']),
+      (13, 'dinner', '餃子とチャーハン', null, array['staple', 'main_dish'])
+    ) as demo (day_offset, meal_time, name, memo, categories)
+  loop
+    insert into public.meals (user_id, name, meal_time, eaten_at, memo)
+    values (v_user_id, v_demo.name, v_demo.meal_time, v_today - v_demo.day_offset, v_demo.memo)
+    returning id into v_meal_id;
+
+    insert into public.meal_category_links (meal_id, category_code)
+    select v_meal_id, c.code
+    from unnest(v_demo.categories) as c (code);
+  end loop;
+end;
+$$;
+
+revoke execute on function public.seed_demo_meals() from public, anon;
+grant execute on function public.seed_demo_meals() to authenticated;

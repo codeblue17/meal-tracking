@@ -13,6 +13,8 @@ import { ShareSection } from "@/components/profile/ShareSection";
 import { PasswordSection } from "@/components/profile/PasswordSection";
 import { AccountActionsSection } from "@/components/profile/AccountActionsSection";
 import { DeleteAccountDialog } from "@/components/profile/DeleteAccountDialog";
+import { GuestAccountSection } from "@/components/profile/GuestAccountSection";
+import { isGuestUser } from "@/utils/guest";
 
 const PROFILE_TABS = [
   { value: "profile", label: "プロフィール", icon: FaUser },
@@ -58,6 +60,7 @@ export const Profile: FC = memo(() => {
   const openDeleteDialog = useCallback(() => setDeleteOpen(true), []);
   const closeDeleteDialog = useCallback(() => setDeleteOpen(false), []);
 
+  const isGuest = isGuestUser(user);
   const fullName = user?.user_metadata?.full_name as string | undefined;
 
   return (
@@ -77,7 +80,10 @@ export const Profile: FC = memo(() => {
           overflow="hidden"
         >
           {/* アバター・名前・メール */}
-          <ProfileHeader fullName={fullName} email={user?.email} />
+          <ProfileHeader
+            fullName={fullName || (isGuest ? "ゲスト" : undefined)}
+            email={user?.email}
+          />
 
           <Tabs.Root
             value={currentTab}
@@ -123,11 +129,18 @@ export const Profile: FC = memo(() => {
             </Tabs.Content>
 
             <Tabs.Content value="account" p={0}>
-              <AccountInfoSection
-                email={user?.email}
-                createdAt={user?.created_at}
-              />
-              <PasswordSection />
+              {/* ゲストはメールアドレス・パスワードを持たないので、代わりに説明を出す */}
+              {isGuest ? (
+                <GuestAccountSection />
+              ) : (
+                <>
+                  <AccountInfoSection
+                    email={user?.email}
+                    createdAt={user?.created_at}
+                  />
+                  <PasswordSection />
+                </>
+              )}
               <AccountActionsSection
                 onSignOut={handleSignOut}
                 onRequestDelete={openDeleteDialog}

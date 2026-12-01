@@ -119,6 +119,42 @@ Confirm email をオンにする場合は、以下の設定が必要になる。
 
 アプリ側で `emailRedirectTo` を指定していないため、ローカル開発中にサインアップした場合も確認メールのリンクは Site URL（本番）に飛ぶ。
 
+## ゲストログイン（匿名ログイン）
+
+ログイン画面の「ゲストとして試す」は、Supabase の匿名ログイン（`signInAnonymously`）で訪問者ごとにユーザーを作り、`seed_demo_meals()` でサンプルの記録を入れる。
+
+### 初回の設定
+
+Supabase の Authentication → Sign In / Providers で **Allow anonymous sign-ins** をオンにする。オフのままだと「ゲストとしてログインできませんでした」と表示される。
+
+匿名ログインはボタン 1 つでユーザーが作られるため、同じ画面の回数制限（Rate Limits の anonymous users）も確認しておく。悪用が気になる場合は CAPTCHA（Attack Protection）を有効にする。
+
+### ゲストができないこと
+
+- 写真のアップロード（Storage のポリシーで拒否。`20261202000002_block_guest_image_uploads.sql`）。画面でも写真の欄を出さない
+- パスワード変更（メールアドレス・パスワードを持たないため、プロフィールのアカウントタブに説明を出す）
+- サインアウト後に同じゲストへ戻ること
+
+### 古いゲストの削除
+
+ゲストはサインアウト後も残り続けるので、定期的に削除する。作成から 7 日を過ぎた匿名ユーザーを、記録・共有リンクごと削除する（戻り値は削除した人数）。SQL Editor で実行する。
+
+```sql
+select public.delete_stale_guest_users();
+-- 期間を変える場合
+select public.delete_stale_guest_users(interval '3 days');
+```
+
+自動で実行するには、Database → Extensions で `pg_cron` を有効にして登録する（毎日 3:00 UTC）。
+
+```sql
+select cron.schedule(
+  'delete-stale-guest-users',
+  '0 3 * * *',
+  $$select public.delete_stale_guest_users()$$
+);
+```
+
 ## コマンド
 
 ```bash

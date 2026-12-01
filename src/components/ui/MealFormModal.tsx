@@ -1,7 +1,16 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import type { FC, FormEvent } from "react";
-import { CloseButton, Dialog, Input, Stack, Textarea } from "@chakra-ui/react";
+import {
+  CloseButton,
+  Dialog,
+  Input,
+  Stack,
+  Text,
+  Textarea,
+} from "@chakra-ui/react";
 import { useSaveMeal } from "@/hooks/useSaveMeal";
+import { useAuth } from "@/hooks/useAuth";
+import { isGuestUser } from "@/utils/guest";
 import { FormField } from "@/components/ui/FormField";
 import { MealFormFooter } from "@/components/ui/mealForm/MealFormFooter";
 import { DateField } from "@/components/ui/DateField";
@@ -35,6 +44,8 @@ const MealFormContent: FC<{
   initialMealTime?: MealTime;
 }> = memo(({ onClose, initialMeal, initialMealTime }) => {
   const isEdit = Boolean(initialMeal);
+  // ゲストは写真をアップロードできない（Storage のポリシーで拒否される）ので、写真の欄を出さない
+  const isGuest = isGuestUser(useAuth().user);
   const [name, setName] = useState(initialMeal?.name ?? "");
   const [mealTime, setMealTime] = useState<MealTime>(
     initialMeal?.meal_time ?? initialMealTime ?? "breakfast",
@@ -104,11 +115,17 @@ const MealFormContent: FC<{
           <MealCategoryPicker value={categories} onChange={setCategories} />
 
           <FormField label="写真">
-            <MealImagePicker
-              previewUrl={imagePreview}
-              onSelect={handleSelectImage}
-              onRemove={handleRemoveImage}
-            />
+            {isGuest ? (
+              <Text fontSize="sm" color="gray.500">
+                ゲストでは写真を追加できません。アカウントを登録すると使えます
+              </Text>
+            ) : (
+              <MealImagePicker
+                previewUrl={imagePreview}
+                onSelect={handleSelectImage}
+                onRemove={handleRemoveImage}
+              />
+            )}
           </FormField>
 
           <FormField label="時間帯">

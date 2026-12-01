@@ -22,9 +22,12 @@ vi.mock("@/components/ui/toaster-instance", () => ({
   toaster: { create: toasterCreateMock },
 }));
 
-const renderModal = (onClose = vi.fn()) => {
+const renderModal = (
+  onClose = vi.fn(),
+  user: Partial<User> = { id: "user-1" },
+) => {
   const authValue: AuthContextType = {
-    user: { id: "user-1" } as User,
+    user: user as User,
     session: null,
     loading: false,
     signIn: vi.fn(),
@@ -197,6 +200,23 @@ describe("MealFormModal - カテゴリー", () => {
         expect.objectContaining({ p_category_codes: [] }),
       );
     });
+  });
+});
+
+describe("MealFormModal - ゲスト", () => {
+  it("ゲストには写真の欄を出さず、登録すると使えることを伝える", () => {
+    renderModal(vi.fn(), { id: "guest-1", is_anonymous: true });
+    expect(
+      screen.getByText(
+        "ゲストでは写真を追加できません。アカウントを登録すると使えます",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("タップして写真を追加")).not.toBeInTheDocument();
+  });
+
+  it("登録済みのユーザーには写真の欄を出す", () => {
+    renderModal();
+    expect(screen.getByText("タップして写真を追加")).toBeInTheDocument();
   });
 });
 
