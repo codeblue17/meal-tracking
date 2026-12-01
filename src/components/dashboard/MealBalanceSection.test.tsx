@@ -44,7 +44,7 @@ describe("MealBalanceSection", () => {
   it("菓子・嗜好飲料は、そろい具合に含めないことを添えて別に表示する", () => {
     renderSection([meal("2026-06-10", "snack", ["treat"])]);
     expect(
-      screen.getByText("菓子・嗜好飲料 1日（そろい具合には含めない）"),
+      screen.getByText("菓子・嗜好飲料があった日：1日（そろい具合には含めない）"),
     ).toBeInTheDocument();
     // 朝・昼・夕の記録が無ければ割合は出さない
     expect(screen.getByText("—")).toBeInTheDocument();

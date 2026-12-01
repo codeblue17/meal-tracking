@@ -159,7 +159,7 @@ export const MealBalanceSection: FC<MealBalanceSectionProps> = memo(
               </SimpleGrid>
               {otherDays.map(({ category, days }) => (
                 <Text key={category} fontSize="xs" color="gray.500" mt={2.5}>
-                  {MEAL_CATEGORY_META[category].label} {days}日（そろい具合には含めない）
+                  {MEAL_CATEGORY_META[category].label}があった日：{days}日（そろい具合には含めない）
                 </Text>
               ))}
             </Box>
