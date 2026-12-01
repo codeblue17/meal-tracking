@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { toaster } from "@/components/ui/toaster-instance";
-import type { Meal, MealTime } from "@/types/meal";
+import type { Meal, MealCategory, MealTime } from "@/types/meal";
 import { toDateStr } from "@/utils/dateUtils";
 import { deleteMealImage, uploadMealImage } from "@/utils/imageUpload";
 import { validateMealInput } from "@/utils/mealValidation";
@@ -13,6 +13,8 @@ export type MealFormValues = {
   mealTime: MealTime;
   eatenDate: Date;
   memo: string;
+  // 付けるカテゴリー（空配列ならカテゴリーなし）
+  categories: MealCategory[];
   // 新しく選んだ画像。null なら画像は変更しない（removeExistingImage が true なら削除）
   imageFile: File | null;
   removeExistingImage: boolean;
@@ -54,17 +56,17 @@ export const useSaveMeal = (initialMeal?: Meal) => {
           imagePath = null;
         }
 
-        const row = {
-          name: validation.name,
-          meal_time: values.mealTime,
-          eaten_at: toDateStr(values.eatenDate),
-          memo: validation.memo || null,
-          image_path: imagePath,
-        };
-
-        const { error } = initialMeal
-          ? await supabase.from("meals").update(row).eq("id", initialMeal.id)
-          : await supabase.from("meals").insert({ user_id: user.id, ...row });
+        // 食事とカテゴリーを DB の関数で1つのトランザクションとして保存する
+        // （supabase/migrations/20261201000002_create_save_meal.sql）
+        const { error } = await supabase.rpc("save_meal", {
+          p_meal_id: initialMeal?.id ?? null,
+          p_name: validation.name,
+          p_meal_time: values.mealTime,
+          p_eaten_at: toDateStr(values.eatenDate),
+          p_memo: validation.memo || null,
+          p_image_path: imagePath,
+          p_category_codes: values.categories,
+        });
         if (error) throw error;
       } catch {
         if (uploadedPath) await deleteMealImageQuietly(uploadedPath);

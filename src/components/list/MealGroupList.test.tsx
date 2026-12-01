@@ -19,6 +19,7 @@ const GROUPS: DateGroup[] = [
         eaten_at: "2026-10-05",
         memo: "ご飯少なめ",
         image_path: null,
+        categories: ["staple", "main_dish"],
       },
     ],
   },
@@ -32,6 +33,7 @@ const GROUPS: DateGroup[] = [
         eaten_at: "2026-10-01",
         memo: null,
         image_path: null,
+        categories: [],
       },
     ],
   },
@@ -54,6 +56,14 @@ describe("MealGroupList", () => {
     expect(screen.getByText("夕食")).toBeInTheDocument();
     expect(screen.getByText("朝食")).toBeInTheDocument();
     expect(screen.getByText("ご飯少なめ")).toBeInTheDocument();
+  });
+
+  it("カテゴリーが付いた食事にはカテゴリー名のタグを表示する", () => {
+    renderList();
+    const tagGroups = screen.getAllByLabelText("カテゴリー");
+    // カテゴリーの無い食事（トースト）にはタグの欄を出さない
+    expect(tagGroups).toHaveLength(1);
+    expect(tagGroups[0]).toHaveTextContent("主食主菜");
   });
 
   it("onEdit / onDelete を渡すと編集・削除ボタンを表示し、食事の ID で呼ぶ", async () => {

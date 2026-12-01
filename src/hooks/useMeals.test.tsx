@@ -45,6 +45,7 @@ const makeMeal = (id: string): Meal => ({
   memo: null,
   image_path: null,
   created_at: "2026-06-11T12:00:00Z",
+  categories: [],
 });
 
 const renderUseMeals = (user: Partial<User> | null = { id: "user-1" }) => {
@@ -80,6 +81,31 @@ describe("useMeals", () => {
     expect(fromMock).toHaveBeenCalledWith("meals");
     expect(eqMock).toHaveBeenCalledWith("user_id", "user-1");
     expect(toasterCreateMock).not.toHaveBeenCalled();
+  });
+
+  it("カテゴリーを一緒に取得し、表示順に並べた code の配列にする", async () => {
+    const { categories: _omit, ...row } = makeMeal("1");
+    void _omit;
+    queryResultMock.mockReturnValue({
+      data: [
+        {
+          ...row,
+          meal_category_links: [
+            { category_code: "side_dish" },
+            { category_code: "staple" },
+          ],
+        },
+      ],
+      error: null,
+    });
+
+    const { result } = renderUseMeals();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.meals).toEqual([
+      { ...makeMeal("1"), categories: ["staple", "side_dish"] },
+    ]);
+    expect(result.current.meals[0]).not.toHaveProperty("meal_category_links");
   });
 
   it("取得に失敗したらエラートーストを出し、loading を解除する", async () => {

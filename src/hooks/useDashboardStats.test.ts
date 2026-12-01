@@ -23,6 +23,7 @@ const makeMeal = (overrides: Partial<Meal> = {}): Meal => {
     eaten_at: "2026-06-11",
     memo: null,
     image_path: null,
+    categories: [],
     created_at: `2026-06-11T12:00:${String(seq).padStart(2, "0")}Z`,
     ...overrides,
   };

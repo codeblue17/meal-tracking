@@ -29,6 +29,7 @@ const meal = (
   eaten_at: eatenAt,
   memo,
   image_path: null,
+  categories: [],
 });
 
 const makeShared = (

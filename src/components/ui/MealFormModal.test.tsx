@@ -7,14 +7,11 @@ import { AuthContext } from "@/hooks/useAuth";
 import type { AuthContextType } from "@/hooks/useAuth";
 import type { User } from "@supabase/supabase-js";
 
-const { insertMock, fromMock } = vi.hoisted(() => {
-  const insertMock = vi.fn();
-  const fromMock = vi.fn(() => ({ insert: insertMock }));
-  return { insertMock, fromMock };
-});
+// 保存は supabase.rpc("save_meal", ...) で行う
+const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }));
 
 vi.mock("@/lib/supabase", () => ({
-  supabase: { from: fromMock },
+  supabase: { rpc: rpcMock },
 }));
 
 const { toasterCreateMock } = vi.hoisted(() => ({
@@ -45,9 +42,8 @@ const renderModal = (onClose = vi.fn()) => {
 };
 
 beforeEach(() => {
-  insertMock.mockReset();
-  insertMock.mockResolvedValue({ error: null });
-  fromMock.mockClear();
+  rpcMock.mockReset();
+  rpcMock.mockResolvedValue({ data: "meal-1", error: null });
   toasterCreateMock.mockReset();
 });
 
@@ -69,7 +65,7 @@ describe("MealFormModal - 食事名バリデーション", () => {
         type: "error",
       });
     });
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it("100文字以内なら保存できる", async () => {
@@ -79,8 +75,9 @@ describe("MealFormModal - 食事名バリデーション", () => {
     await submitForm();
 
     await waitFor(() => {
-      expect(insertMock).toHaveBeenCalledWith(
-        expect.objectContaining({ name: "a".repeat(100) }),
+      expect(rpcMock).toHaveBeenCalledWith(
+        "save_meal",
+        expect.objectContaining({ p_name: "a".repeat(100) }),
       );
     });
   });
@@ -97,7 +94,7 @@ describe("MealFormModal - 食事名バリデーション", () => {
         type: "error",
       });
     });
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it("Input要素にmaxLength=100が設定されている", () => {
@@ -121,8 +118,9 @@ describe("MealFormModal - メモバリデーション", () => {
     await submitForm();
 
     await waitFor(() => {
-      expect(insertMock).toHaveBeenCalledWith(
-        expect.objectContaining({ memo: "a".repeat(500) }),
+      expect(rpcMock).toHaveBeenCalledWith(
+        "save_meal",
+        expect.objectContaining({ p_memo: "a".repeat(500) }),
       );
     });
   });
@@ -140,13 +138,65 @@ describe("MealFormModal - メモバリデーション", () => {
         type: "error",
       });
     });
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 
   it("Textarea要素にmaxLength=500が設定されている", () => {
     renderModal();
     const textarea = screen.getByPlaceholderText("食材・気づきなど（任意）");
     expect(textarea).toHaveAttribute("maxLength", "500");
+  });
+});
+
+describe("MealFormModal - カテゴリー", () => {
+  it("6つのカテゴリーをチェックボックスとして表示し、最初は何も選ばない", () => {
+    renderModal();
+    const checkboxes = screen.getAllByRole("checkbox");
+    expect(checkboxes).toHaveLength(6);
+    checkboxes.forEach((checkbox) => expect(checkbox).not.toBeChecked());
+  });
+
+  it("選んだカテゴリーを表示順に並べて保存する", async () => {
+    renderModal();
+    fireEvent.change(screen.getByPlaceholderText("例: 鶏むね肉の定食"), {
+      target: { value: "鮭定食" },
+    });
+    // 選んだ順ではなく表示順（主食→主菜→副菜…）で保存する
+    await userEvent.click(screen.getByRole("checkbox", { name: /副菜/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /主食/ }));
+    await userEvent.click(screen.getByRole("checkbox", { name: /主菜/ }));
+    expect(screen.getByRole("checkbox", { name: /主食/ })).toBeChecked();
+
+    await submitForm();
+
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledWith(
+        "save_meal",
+        expect.objectContaining({
+          p_category_codes: ["staple", "main_dish", "side_dish"],
+        }),
+      );
+    });
+  });
+
+  it("もう一度押すと選択を外せる。何も選ばなければ空配列で保存する", async () => {
+    renderModal();
+    fireEvent.change(screen.getByPlaceholderText("例: 鶏むね肉の定食"), {
+      target: { value: "おやつ" },
+    });
+    const treat = screen.getByRole("checkbox", { name: /菓子・嗜好飲料/ });
+    await userEvent.click(treat);
+    await userEvent.click(treat);
+    expect(treat).not.toBeChecked();
+
+    await submitForm();
+
+    await waitFor(() => {
+      expect(rpcMock).toHaveBeenCalledWith(
+        "save_meal",
+        expect.objectContaining({ p_category_codes: [] }),
+      );
+    });
   });
 });
 

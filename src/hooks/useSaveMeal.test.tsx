@@ -9,18 +9,15 @@ import type { AuthContextType } from "@/hooks/useAuth";
 import type { Meal } from "@/types/meal";
 import { subscribeMealsChanged } from "@/lib/mealEvents";
 
-// supabase.from("meals").insert(...) / .update(...).eq(...) を再現する
-const { fromMock, insertMock, updateMock, eqMock } = vi.hoisted(() => {
-  const eqMock = vi.fn();
-  const insertMock = vi.fn();
-  const updateMock = vi.fn(() => ({ eq: eqMock }));
-  const fromMock = vi.fn(() => ({ insert: insertMock, update: updateMock }));
-  return { fromMock, insertMock, updateMock, eqMock };
-});
+// supabase.rpc("save_meal", ...) を再現する
+const { rpcMock } = vi.hoisted(() => ({ rpcMock: vi.fn() }));
 
 vi.mock("@/lib/supabase", () => ({
-  supabase: { from: fromMock },
+  supabase: { rpc: rpcMock },
 }));
+
+// save_meal に渡した引数（2番目の引数）
+const lastRpcArgs = () => rpcMock.mock.lastCall?.[1];
 
 const { uploadMealImageMock, deleteMealImageMock } = vi.hoisted(() => ({
   uploadMealImageMock: vi.fn(),
@@ -60,6 +57,7 @@ const values = (overrides: Partial<MealFormValues> = {}): MealFormValues => ({
   mealTime: "lunch",
   eatenDate: new Date(2026, 5, 11),
   memo: "",
+  categories: [],
   imageFile: null,
   removeExistingImage: false,
   ...overrides,
@@ -74,6 +72,7 @@ const existingMeal: Meal = {
   memo: "メモ",
   image_path: "user-1/old.jpg",
   created_at: "2026-06-10T08:00:00Z",
+  categories: ["staple"],
 };
 
 const save = async (
@@ -89,8 +88,7 @@ const save = async (
 
 beforeEach(() => {
   vi.clearAllMocks();
-  insertMock.mockResolvedValue({ error: null });
-  eqMock.mockResolvedValue({ error: null });
+  rpcMock.mockResolvedValue({ data: "meal-1", error: null });
   uploadMealImageMock.mockResolvedValue("user-1/new.jpg");
   deleteMealImageMock.mockResolvedValue(undefined);
 });
@@ -101,14 +99,14 @@ describe("useSaveMeal - 新規登録", () => {
     const saved = await save(result, values());
 
     expect(saved).toBe(true);
-    expect(fromMock).toHaveBeenCalledWith("meals");
-    expect(insertMock).toHaveBeenCalledWith({
-      user_id: "user-1",
-      name: "鶏むね肉の定食",
-      meal_time: "lunch",
-      eaten_at: "2026-06-11",
-      memo: null,
-      image_path: null,
+    expect(rpcMock).toHaveBeenCalledWith("save_meal", {
+      p_meal_id: null,
+      p_name: "鶏むね肉の定食",
+      p_meal_time: "lunch",
+      p_eaten_at: "2026-06-11",
+      p_memo: null,
+      p_image_path: null,
+      p_category_codes: [],
     });
     expect(toasterCreateMock).toHaveBeenCalledWith({
       title: "食事を記録しました",
@@ -123,9 +121,16 @@ describe("useSaveMeal - 新規登録", () => {
     await save(result, values({ imageFile: file }));
 
     expect(uploadMealImageMock).toHaveBeenCalledWith("user-1", file);
-    expect(insertMock).toHaveBeenCalledWith(
-      expect.objectContaining({ image_path: "user-1/new.jpg" }),
-    );
+    expect(lastRpcArgs()).toMatchObject({ p_image_path: "user-1/new.jpg" });
+  });
+
+  it("選んだカテゴリーを一緒に保存する", async () => {
+    const { result } = renderUseSaveMeal();
+    await save(result, values({ categories: ["staple", "main_dish"] }));
+
+    expect(lastRpcArgs()).toMatchObject({
+      p_category_codes: ["staple", "main_dish"],
+    });
   });
 
   it("入力チェックに失敗したら保存せず false を返す", async () => {
@@ -133,7 +138,7 @@ describe("useSaveMeal - 新規登録", () => {
     const saved = await save(result, values({ name: "   " }));
 
     expect(saved).toBe(false);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
     expect(toasterCreateMock).toHaveBeenCalledWith({
       title: "食事名を入力してください",
       type: "error",
@@ -141,7 +146,7 @@ describe("useSaveMeal - 新規登録", () => {
   });
 
   it("登録に失敗したらエラーを通知して false を返す", async () => {
-    insertMock.mockResolvedValue({ error: new Error("boom") });
+    rpcMock.mockResolvedValue({ data: null, error: new Error("boom") });
     const { result } = renderUseSaveMeal();
     const saved = await save(result, values());
 
@@ -160,15 +165,15 @@ describe("useSaveMeal - 更新", () => {
     const saved = await save(result, values({ memo: " 追記 " }));
 
     expect(saved).toBe(true);
-    expect(updateMock).toHaveBeenCalledWith({
-      name: "鶏むね肉の定食",
-      meal_time: "lunch",
-      eaten_at: "2026-06-11",
-      memo: "追記",
-      image_path: "user-1/old.jpg",
+    expect(rpcMock).toHaveBeenCalledWith("save_meal", {
+      p_meal_id: "meal-1",
+      p_name: "鶏むね肉の定食",
+      p_meal_time: "lunch",
+      p_eaten_at: "2026-06-11",
+      p_memo: "追記",
+      p_image_path: "user-1/old.jpg",
+      p_category_codes: [],
     });
-    expect(eqMock).toHaveBeenCalledWith("id", "meal-1");
-    expect(insertMock).not.toHaveBeenCalled();
     expect(deleteMealImageMock).not.toHaveBeenCalled();
     expect(toasterCreateMock).toHaveBeenCalledWith({
       title: "食事を更新しました",
@@ -181,9 +186,7 @@ describe("useSaveMeal - 更新", () => {
     const file = new File(["x"], "new.png", { type: "image/png" });
     await save(result, values({ imageFile: file }));
 
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ image_path: "user-1/new.jpg" }),
-    );
+    expect(lastRpcArgs()).toMatchObject({ p_image_path: "user-1/new.jpg" });
     expect(deleteMealImageMock).toHaveBeenCalledWith("user-1/old.jpg");
   });
 
@@ -191,14 +194,12 @@ describe("useSaveMeal - 更新", () => {
     const { result } = renderUseSaveMeal(existingMeal);
     await save(result, values({ removeExistingImage: true }));
 
-    expect(updateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ image_path: null }),
-    );
+    expect(lastRpcArgs()).toMatchObject({ p_image_path: null });
     expect(deleteMealImageMock).toHaveBeenCalledWith("user-1/old.jpg");
   });
 
   it("更新に失敗したら古い画像は消さず、エラーを通知する", async () => {
-    eqMock.mockResolvedValue({ error: new Error("boom") });
+    rpcMock.mockResolvedValue({ data: null, error: new Error("boom") });
     const { result } = renderUseSaveMeal(existingMeal);
     const saved = await save(result, values({ removeExistingImage: true }));
 
@@ -215,7 +216,7 @@ describe("useSaveMeal - 失敗時の画像の後片付け", () => {
   const file = new File(["x"], "new.png", { type: "image/png" });
 
   it("登録に失敗したら、アップロードした画像を削除する", async () => {
-    insertMock.mockResolvedValue({ error: new Error("boom") });
+    rpcMock.mockResolvedValue({ data: null, error: new Error("boom") });
     const { result } = renderUseSaveMeal();
     const saved = await save(result, values({ imageFile: file }));
 
@@ -224,7 +225,7 @@ describe("useSaveMeal - 失敗時の画像の後片付け", () => {
   });
 
   it("更新に失敗したら、アップロードした画像だけを削除し古い画像は残す", async () => {
-    eqMock.mockResolvedValue({ error: new Error("boom") });
+    rpcMock.mockResolvedValue({ data: null, error: new Error("boom") });
     const { result } = renderUseSaveMeal(existingMeal);
     const saved = await save(result, values({ imageFile: file }));
 
@@ -239,7 +240,7 @@ describe("useSaveMeal - 失敗時の画像の後片付け", () => {
     const saved = await save(result, values({ imageFile: file }));
 
     expect(saved).toBe(false);
-    expect(insertMock).not.toHaveBeenCalled();
+    expect(rpcMock).not.toHaveBeenCalled();
     expect(deleteMealImageMock).not.toHaveBeenCalled();
     expect(toasterCreateMock).toHaveBeenCalledWith({
       title: "記録に失敗しました",
@@ -248,7 +249,7 @@ describe("useSaveMeal - 失敗時の画像の後片付け", () => {
   });
 
   it("後片付けの削除が失敗しても、元のエラーを通知する", async () => {
-    insertMock.mockResolvedValue({ error: new Error("boom") });
+    rpcMock.mockResolvedValue({ data: null, error: new Error("boom") });
     deleteMealImageMock.mockRejectedValue(new Error("delete failed"));
     const { result } = renderUseSaveMeal();
     const saved = await save(result, values({ imageFile: file }));
@@ -292,7 +293,7 @@ describe("useSaveMeal - 保存の通知", () => {
     const unsubscribe = subscribeMealsChanged(listener);
     const { result } = renderUseSaveMeal();
     await save(result, values({ name: "   " }));
-    insertMock.mockResolvedValue({ error: new Error("boom") });
+    rpcMock.mockResolvedValue({ data: null, error: new Error("boom") });
     await save(result, values());
     unsubscribe();
 

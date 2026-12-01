@@ -13,6 +13,7 @@ const meal = (
   eaten_at: eatenAt,
   memo: null,
   image_path: null,
+  categories: [],
 });
 
 const MEALS = [

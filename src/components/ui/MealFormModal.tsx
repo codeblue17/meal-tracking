@@ -7,7 +7,8 @@ import { MealFormFooter } from "@/components/ui/mealForm/MealFormFooter";
 import { DateField } from "@/components/ui/DateField";
 import { MealImagePicker } from "@/components/ui/mealForm/MealImagePicker";
 import { ChoiceButtonGroup } from "@/components/ui/ChoiceButtonGroup";
-import type { Meal, MealTime } from "@/types/meal";
+import { MealCategoryPicker } from "@/components/ui/mealForm/MealCategoryPicker";
+import type { Meal, MealCategory, MealTime } from "@/types/meal";
 import { MEAL_TIME_META, MEAL_TIME_ORDER } from "@/constants/mealTime";
 import { inputStyle } from "@/styles/formStyles";
 import { MEAL_MEMO_MAX_LENGTH, MEAL_NAME_MAX_LENGTH } from "@/constants/meal";
@@ -42,6 +43,9 @@ const MealFormContent: FC<{
     initialMeal ? new Date(`${initialMeal.eaten_at}T00:00:00`) : new Date(),
   );
   const [memo, setMemo] = useState(initialMeal?.memo ?? "");
+  const [categories, setCategories] = useState<MealCategory[]>(
+    initialMeal?.categories ?? [],
+  );
   const { saveMeal, saving } = useSaveMeal(initialMeal);
 
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -75,6 +79,7 @@ const MealFormContent: FC<{
       mealTime,
       eatenDate,
       memo,
+      categories,
       imageFile,
       removeExistingImage,
     });
@@ -95,6 +100,8 @@ const MealFormContent: FC<{
               {...inputStyle}
             />
           </FormField>
+
+          <MealCategoryPicker value={categories} onChange={setCategories} />
 
           <FormField label="写真">
             <MealImagePicker

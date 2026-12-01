@@ -2,8 +2,22 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
 import { toaster } from "@/components/ui/toaster-instance";
-import type { Meal } from "@/types/meal";
+import type { Meal, MealCategory } from "@/types/meal";
+import { sortMealCategories } from "@/constants/mealCategory";
 import { subscribeMealsChanged } from "@/lib/mealEvents";
+
+// meals に meal_category_links を埋め込んで取得した行
+type MealRow = Omit<Meal, "categories"> & {
+  meal_category_links: { category_code: MealCategory }[] | null;
+};
+
+// 埋め込んだカテゴリーの組を、表示順に並べた code の配列にする
+const toMeal = ({ meal_category_links, ...meal }: MealRow): Meal => ({
+  ...meal,
+  categories: sortMealCategories(
+    (meal_category_links ?? []).map((link) => link.category_code),
+  ),
+});
 
 const notifyFetchError = () => {
   toaster.create({ title: "食事の取得に失敗しました", type: "error" });
@@ -20,12 +34,12 @@ export const useMeals = () => {
     if (!supabase || !user) return [];
     const { data, error } = await supabase
       .from("meals")
-      .select("*")
+      .select("*, meal_category_links(category_code)")
       .eq("user_id", user.id)
       .order("eaten_at", { ascending: false })
       .order("created_at", { ascending: false });
     if (error) throw error;
-    return (data as Meal[]) ?? [];
+    return ((data as MealRow[] | null) ?? []).map(toMeal);
   }, [user]);
 
   useEffect(() => {

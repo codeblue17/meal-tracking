@@ -28,6 +28,7 @@ const SHARED: SharedMeals = {
       eaten_at: "2026-10-05",
       memo: null,
       image_path: null,
+      categories: [],
     },
   ],
 };

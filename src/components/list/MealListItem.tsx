@@ -1,10 +1,11 @@
 import { memo } from "react";
 import type { FC } from "react";
-import { Box, Flex, IconButton, Text } from "@chakra-ui/react";
+import { Box, Flex, IconButton, Text, Wrap } from "@chakra-ui/react";
 import { FaPen, FaRegTrashAlt } from "react-icons/fa";
 import { MealThumbnail } from "@/components/ui/MealThumbnail";
-import type { MealSummary, MealTime } from "@/types/meal";
+import type { MealCategory, MealSummary, MealTime } from "@/types/meal";
 import { MEAL_TIME_META } from "@/constants/mealTime";
+import { MEAL_CATEGORY_META } from "@/constants/mealCategory";
 import { getMealImageUrl } from "@/utils/imageUpload";
 
 const MealTimeBadge: FC<{ mealTime: MealTime }> = ({ mealTime }) => {
@@ -26,6 +27,29 @@ const MealTimeBadge: FC<{ mealTime: MealTime }> = ({ mealTime }) => {
     </Flex>
   );
 };
+
+// 食事に付いたカテゴリーを小さなタグで並べる
+const MealCategoryTags: FC<{ categories: MealCategory[] }> = ({
+  categories,
+}) => (
+  <Wrap gap={1} mt={1} aria-label="カテゴリー">
+    {categories.map((category) => (
+      <Text
+        key={category}
+        as="span"
+        px={2}
+        py={0.5}
+        borderRadius="md"
+        bg="gray.100"
+        color="gray.600"
+        fontSize="xs"
+        fontWeight="medium"
+      >
+        {MEAL_CATEGORY_META[category].label}
+      </Text>
+    ))}
+  </Wrap>
+);
 
 // onEdit / onDelete を省略するとそのボタンを出さない（読み取り専用）
 type MealListItemProps = {
@@ -69,6 +93,9 @@ export const MealListItem: FC<MealListItemProps> = memo(
           <Text color="gray.900" fontWeight="semibold" truncate>
             {meal.name}
           </Text>
+          {meal.categories.length > 0 && (
+            <MealCategoryTags categories={meal.categories} />
+          )}
           {meal.memo && (
             <Text fontSize="sm" color="gray.500" mt={0.5} lineClamp={2}>
               {meal.memo}
