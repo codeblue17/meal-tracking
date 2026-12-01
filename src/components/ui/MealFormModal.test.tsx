@@ -152,10 +152,10 @@ describe("MealFormModal - メモバリデーション", () => {
 });
 
 describe("MealFormModal - カテゴリー", () => {
-  it("6つのカテゴリーをチェックボックスとして表示し、最初は何も選ばない", () => {
+  it("7つのカテゴリーをチェックボックスとして表示し、最初は何も選ばない", () => {
     renderModal();
     const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(6);
+    expect(checkboxes).toHaveLength(7);
     checkboxes.forEach((checkbox) => expect(checkbox).not.toBeChecked());
   });
 

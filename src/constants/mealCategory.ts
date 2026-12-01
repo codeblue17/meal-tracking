@@ -37,10 +37,18 @@ export const MEAL_CATEGORY_META: Record<MealCategory, MealCategoryMeta> = {
     isBalanceTarget: true,
   },
   fruit: { label: "果物", example: "果物", order: 5, isBalanceTarget: true },
+  // 食事バランスガイドの区分ではなく、他のカテゴリーと重ねて付ける（納豆なら主菜＋発酵食品）。
+  // 主食・主菜・副菜のそろい具合には関係しないが、日数は他のカテゴリーと同じ並びで出す
+  fermented: {
+    label: "発酵食品",
+    example: "納豆・味噌・ヨーグルト・キムチ",
+    order: 6,
+    isBalanceTarget: true,
+  },
   treat: {
     label: "菓子・嗜好飲料",
     example: "お菓子・ジュース・お酒",
-    order: 6,
+    order: 7,
     isBalanceTarget: false,
   },
 };

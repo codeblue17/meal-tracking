@@ -56,6 +56,7 @@ describe("computeMealBalance", () => {
       { category: "side_dish", days: 1 },
       { category: "dairy", days: 0 },
       { category: "fruit", days: 0 },
+      { category: "fermented", days: 0 },
       { category: "treat", days: 1 },
     ]);
   });

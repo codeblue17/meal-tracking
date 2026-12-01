@@ -2,7 +2,13 @@ export type MealTime = "breakfast" | "lunch" | "dinner" | "snack";
 
 // 食事のカテゴリー（meal_categories.code。表示名などは src/constants/mealCategory.ts）
 export type MealCategory =
-  "staple" | "main_dish" | "side_dish" | "dairy" | "fruit" | "treat";
+  | "staple"
+  | "main_dish"
+  | "side_dish"
+  | "dairy"
+  | "fruit"
+  | "fermented"
+  | "treat";
 
 export type Meal = {
   id: string;
