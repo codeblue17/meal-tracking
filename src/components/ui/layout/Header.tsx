@@ -21,6 +21,7 @@ import { MealFormModal } from "@/components/ui/MealFormModal";
 const navItems = [
   { label: "ダッシュボード", path: "/dashboard" },
   { label: "食事履歴一覧", path: "/list" },
+  { label: "分析", path: "/analysis" },
 ];
 
 export const Header: FC = memo(() => {

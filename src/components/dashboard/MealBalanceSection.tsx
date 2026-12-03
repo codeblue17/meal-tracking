@@ -1,7 +1,8 @@
 import { memo } from "react";
 import type { FC } from "react";
 import { Box, Flex, SimpleGrid, Stack, Text } from "@chakra-ui/react";
-import { FaBalanceScale } from "react-icons/fa";
+import { FaArrowRight, FaBalanceScale } from "react-icons/fa";
+import { Link as RouterLink } from "react-router-dom";
 import { SectionTitle } from "@/components/dashboard/parts/SectionTitle";
 import { cardStyle } from "@/styles/dashboardCardStyle";
 import { MEAL_TIME_META } from "@/constants/mealTime";
@@ -12,6 +13,8 @@ type MealBalanceSectionProps = {
   balance: MealBalance;
   // 集計した期間（例：「直近7日間」「共有されている期間」）
   periodLabel: string;
+  // 指定すると、見出しの右に「詳しく見る」のリンクを出す（ダッシュボードから分析ページへ）
+  detailHref?: string;
 };
 
 const SubHeading: FC<{ children: string }> = ({ children }) => (
@@ -44,7 +47,7 @@ const Bar: FC<{ ratio: number; color: string }> = ({ ratio, color }) => (
 // 食事のカテゴリーから、主食・主菜・副菜のそろい具合とカテゴリーごとの日数を出す。
 // ダッシュボード（直近7日間）と共有ページ（共有範囲全体）で使う
 export const MealBalanceSection: FC<MealBalanceSectionProps> = memo(
-  ({ balance, periodLabel }) => {
+  ({ balance, periodLabel, detailHref }) => {
     const {
       mainMealCount,
       balancedCount,
@@ -64,7 +67,25 @@ export const MealBalanceSection: FC<MealBalanceSectionProps> = memo(
 
     return (
       <Box {...cardStyle} p={{ base: 5, md: 6 }}>
-        <SectionTitle icon={FaBalanceScale}>食事バランス</SectionTitle>
+        <Flex justify="space-between" align="flex-start" gap={3}>
+          <SectionTitle icon={FaBalanceScale}>食事バランス</SectionTitle>
+          {detailHref && (
+            <RouterLink to={detailHref}>
+              <Flex
+                align="center"
+                gap={1.5}
+                fontSize="sm"
+                fontWeight="semibold"
+                color="teal.600"
+                _hover={{ color: "teal.700" }}
+                whiteSpace="nowrap"
+              >
+                詳しく見る
+                <FaArrowRight size={11} aria-hidden />
+              </Flex>
+            </RouterLink>
+          )}
+        </Flex>
         <Text fontSize="xs" color="gray.500" mt={-3} mb={5}>
           {periodLabel}・カテゴリーを付けた食事
           {uncategorizedCount > 0 &&

@@ -85,7 +85,11 @@ export const Dashboard: FC = memo(() => {
             />
 
             {/* 食事バランス（直近7日間） */}
-            <MealBalanceSection balance={stats.balance} periodLabel="直近7日間" />
+            <MealBalanceSection
+              balance={stats.balance}
+              periodLabel="直近7日間"
+              detailHref="/analysis"
+            />
 
             {/* 週間アクティビティ */}
             <WeeklyActivitySection

@@ -117,7 +117,7 @@ export const Login: FC = memo(() => {
           ゲストとして試す
         </Button>
         <Text color="gray.500" fontSize="xs" textAlign="center">
-          登録不要。2週間分のサンプルの記録が入った状態で始まります
+          登録不要。6週間分のサンプルの記録が入った状態で始まります
         </Text>
       </Stack>
       <Flex justify="center" gap={1}>

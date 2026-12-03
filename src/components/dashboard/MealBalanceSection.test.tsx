@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ChakraProvider, defaultSystem } from "@chakra-ui/react";
+import { MemoryRouter } from "react-router-dom";
 import { MealBalanceSection } from "@/components/dashboard/MealBalanceSection";
 import { computeMealBalance } from "@/utils/mealBalance";
 import type { MealCategory, MealTime } from "@/types/meal";
@@ -66,5 +67,30 @@ describe("MealBalanceSection", () => {
       screen.getByText(/食事にカテゴリーを付けて記録すると/),
     ).toBeInTheDocument();
     expect(screen.queryByText("時間帯ごと")).not.toBeInTheDocument();
+  });
+});
+
+describe("MealBalanceSection - 詳しく見る", () => {
+  it("detailHref を渡すと、分析ページへのリンクを出す", () => {
+    render(
+      <ChakraProvider value={defaultSystem}>
+        <MemoryRouter>
+          <MealBalanceSection
+            balance={computeMealBalance([])}
+            periodLabel="直近7日間"
+            detailHref="/analysis"
+          />
+        </MemoryRouter>
+      </ChakraProvider>,
+    );
+    expect(screen.getByRole("link", { name: "詳しく見る" })).toHaveAttribute(
+      "href",
+      "/analysis",
+    );
+  });
+
+  it("detailHref が無ければリンクを出さない（共有ページ・分析ページ）", () => {
+    renderSection([]);
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 });
